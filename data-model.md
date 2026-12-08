@@ -171,7 +171,7 @@ public/assets/honors/{slug}-2.{ext}
 | `name` | `string` | 页面姓名 |
 | `paragraphs` | `string[]` | ABOUT 段落，允许少量受控 HTML 高亮 |
 
-姓名、身份、方向和教育经历目前在 `src/pages/honors.astro` 中维护，人物照片为 `public/assets/profile/home-portrait-cutout.png`。
+姓名、身份、方向和教育经历目前在 `src/pages/honors.astro` 中维护，人物照片为 `public/assets/profile/home-portrait-cutout.webp`。
 
 ## 命名与冲突规则
 

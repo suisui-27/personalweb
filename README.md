@@ -2,7 +2,7 @@
 
 个人作品集网站，使用 Astro 构建，内容围绕工业产品、平面设计、摄影作品和个人成长四个入口组织。
 
-<img src="public/assets/readme/cover.jpg" alt="README cover" width="284">
+<img src="public/assets/readme/cover.webp" alt="README cover" width="284">
 
 ## 技术栈
 
@@ -149,7 +149,7 @@ Li Suisui
 ```ts
 {
   slug: "2025-industrial-design-second",
-  src: "/assets/honors/2025-industrial-design-second.jpg",
+  src: "/assets/honors/2025-industrial-design-second.webp",
   title: "全国大学生工业设计大赛北京市二等奖",
   category: "工业设计竞赛",
   year: "2025",
@@ -173,4 +173,4 @@ Li Suisui
 
 - 不新增 `package-lock.json` 或 `yarn.lock`。
 - 正式构建产物输出到 `dist/`。
-- 个人照片当前使用 `public/assets/profile/home-portrait-cutout.png`。
+- 个人照片当前使用 `public/assets/profile/home-portrait-cutout.webp`。

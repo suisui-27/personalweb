@@ -186,7 +186,7 @@ const noPageScroll = Astro.url.pathname === "/posters/" || Astro.url.pathname ==
 
       const setImageLoading = (image: HTMLImageElement) => {
         if (!image.currentSrc && !image.src) return;
-        if (image.closest(".loader, .asset-loader, .site-loader")) return;
+        if (image.closest(".loader, .asset-loader, .site-loader, [data-manages-image-loading]")) return;
         const parent = image.parentElement;
         if (!parent) return;
 

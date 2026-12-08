@@ -1,160 +1,158 @@
-import { useEffect, useRef, useState, useCallback } from "react";
-
-interface PosterItem {
-  src: string;
-  title: string;
-  category: string;
-  summary: string;
-}
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { PosterItem } from "../data/types";
 
 interface Props {
-  items: PosterItem[];
+  items: Pick<PosterItem, "src" | "title" | "category">[];
 }
 
 export default function PosterCarousel({ items }: Props) {
-  const loadedRef = useRef(new Set<string>());
-  const latestTargetRef = useRef(0);
-  const transitionTimerRef = useRef<number | null>(null);
+  const imageCache = useRef(new Map<string, Promise<void>>());
+  const latestRequest = useRef(0);
   const [index, setIndex] = useState(0);
-  const [displayIndex, setDisplayIndex] = useState(0);
   const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  const [cycle, setCycle] = useState(0);
+  const [isReady, setIsReady] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const current = items[displayIndex];
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPageVisible, setIsPageVisible] = useState(true);
+  const current = items[index];
+  const firstSource = items[0]?.src;
+  const nextSource = items[(index + 1) % items.length]?.src;
 
-  const showLoadedImage = useCallback((nextIndex: number) => {
-    if (nextIndex === displayIndex) return;
-    setPreviousIndex(displayIndex);
-    setDisplayIndex(nextIndex);
-    if (transitionTimerRef.current) {
-      window.clearTimeout(transitionTimerRef.current);
-    }
-    transitionTimerRef.current = window.setTimeout(() => {
-      setPreviousIndex(null);
-      transitionTimerRef.current = null;
-    }, 520);
-  }, [displayIndex]);
+  const loadImage = useCallback((src: string) => {
+    const cached = imageCache.current.get(src);
+    if (cached) return cached;
 
-  const loadImage = useCallback((nextIndex: number) => {
-    const item = items[nextIndex];
-    if (!item) return;
-
-    latestTargetRef.current = nextIndex;
-    setIndex(nextIndex);
-
-    if (loadedRef.current.has(item.src)) {
-      showLoadedImage(nextIndex);
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
     const image = new Image();
-    image.onload = () => {
-      loadedRef.current.add(item.src);
-      if (latestTargetRef.current === nextIndex) {
-        showLoadedImage(nextIndex);
-        setIsLoading(false);
-      }
-    };
-    image.onerror = () => {
-      if (latestTargetRef.current === nextIndex) {
-        setIsLoading(false);
-      }
-    };
-    image.src = item.src;
-  }, [items, showLoadedImage]);
-
-  useEffect(() => {
-    items.forEach((item) => {
-      const image = new Image();
-      image.onload = () => loadedRef.current.add(item.src);
-      image.src = item.src;
+    image.src = src;
+    const decoded = image.decode().catch((error) => {
+      imageCache.current.delete(src);
+      throw error;
     });
-    loadedRef.current.add(items[0]?.src || "");
-  }, [items]);
-
-  useEffect(() => () => {
-    if (transitionTimerRef.current) {
-      window.clearTimeout(transitionTimerRef.current);
-    }
+    imageCache.current.set(src, decoded);
+    return decoded;
   }, []);
 
-  const go = useCallback(
-    (dir: number) => {
-      const baseIndex = latestTargetRef.current;
-      loadImage((baseIndex + dir + items.length) % items.length);
-    },
-    [items.length, loadImage]
-  );
+  useEffect(() => {
+    if (!firstSource) return;
+    let active = true;
+    void loadImage(firstSource).catch(() => {}).then(() => {
+      if (active) setIsReady(true);
+    });
+    return () => { active = false; };
+  }, [firstSource, loadImage]);
 
-  const goTo = useCallback((i: number) => loadImage(i), [loadImage]);
+  useEffect(() => {
+    if (isReady && nextSource && items.length > 1) {
+      void loadImage(nextSource).catch(() => {});
+    }
+  }, [isReady, items.length, loadImage, nextSource]);
+
+  useEffect(() => {
+    const syncVisibility = () => setIsPageVisible(!document.hidden);
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      latestRequest.current += 1;
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, []);
+
+  async function showPoster(target: number, automatic = false) {
+    const request = ++latestRequest.current;
+    if (target !== index) {
+      setIsLoading(true);
+      const attempts = automatic ? items.length - 1 : 1;
+      for (let offset = 0; offset < attempts; offset += 1) {
+        const candidate = (target + offset) % items.length;
+        try {
+          await loadImage(items[candidate].src);
+        } catch {
+          if (request !== latestRequest.current) return;
+          continue;
+        }
+        if (request !== latestRequest.current) return;
+        setPreviousIndex(index);
+        setIndex(candidate);
+        break;
+      }
+    }
+    setIsLoading(false);
+    setCycle((value) => value + 1);
+  }
+
+  if (!current) return null;
+
+  const visibleIndexes = previousIndex === null ? [index] : [previousIndex, index];
+  const isWaitingForImage = !isReady || isLoading;
+  const isProgressPaused = !isPageVisible || (!isWaitingForImage && !isPlaying);
 
   return (
-    <div className="poster-carousel" role="region" aria-label="平面设计轮播" aria-busy={isLoading}>
-      <div className="poster-viewport">
-        <figure className={`poster-slide${isLoading ? " is-loading" : ""}`}>
-          <button
-            type="button"
-            className="poster-btn prev"
-            onClick={() => go(-1)}
-            aria-label="上一张"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={current.src} className="poster-image is-current" src={current.src} alt={current.title} loading="eager" />
-          {previousIndex !== null && items[previousIndex] && (
-            <img className="poster-image is-previous" src={items[previousIndex].src} alt="" aria-hidden="true" />
+    <div className="poster-carousel" role="region" aria-label="平面设计轮播" aria-busy={isWaitingForImage}>
+      <div className="poster-media">
+        <div className="poster-frame">
+          <figure className="poster-slide" data-manages-image-loading>
+            {visibleIndexes.map((position) => {
+              const poster = items[position];
+              const isCurrent = position === index;
+              return (
+                <img
+                  key={position}
+                  className={isCurrent ? "poster-image is-current" : "poster-image is-previous"}
+                  src={poster.src}
+                  alt={isCurrent ? poster.title : ""}
+                  aria-hidden={!isCurrent}
+                  loading="eager"
+                  onAnimationEnd={isCurrent ? () => setPreviousIndex(null) : undefined}
+                />
+              );
+            })}
+          </figure>
+          {(items.length > 1 || isWaitingForImage) && (
+            <div className="poster-timeline" aria-hidden="true">
+              <span
+                key={cycle}
+                className="poster-progress-fill"
+                data-loading={isWaitingForImage}
+                style={{ animationPlayState: isProgressPaused ? "paused" : "running" }}
+                onAnimationEnd={() => {
+                  if (!isWaitingForImage) void showPoster((index + 1) % items.length, true);
+                }}
+              />
+            </div>
           )}
-          {isLoading && (
-            <figcaption className="poster-loading">
-              <div className="loader">
-                <div className="cube">
-                  <div className="face" />
-                  <div className="face" />
-                  <div className="face" />
-                  <div className="face" />
-                  <div className="face" />
-                  <div className="face" />
-                </div>
-              </div>
-            </figcaption>
-          )}
-
-          <button
-            type="button"
-            className="poster-btn next"
-            onClick={() => go(1)}
-            aria-label="下一张"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
-        </figure>
-
-        <div className="poster-caption">
-          <strong className="poster-title">{current.title} — {current.category}</strong>
-          <p className="poster-summary">{current.summary}</p>
         </div>
       </div>
 
-      <div className="poster-dots" role="tablist" aria-label="轮播导航">
-        {items.map((item, i) => (
+      <p className="poster-title">{current.title} — {current.category}</p>
+
+      {items.length > 1 && (
+        <div className="poster-controls">
+          <div className="poster-progress" role="group" aria-label="选择作品">
+            {items.map((item, position) => (
+              <button
+                key={`${item.src}-${position}`}
+                type="button"
+                className="poster-step"
+                aria-current={position === index ? "true" : undefined}
+                aria-label={item.title}
+                onClick={() => void showPoster(position)}
+              >
+                <span className="poster-track" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
           <button
-            key={`${item.src}-${i}`}
             type="button"
-            role="tab"
-            aria-selected={i === index}
-            aria-label={item.title}
-            onClick={() => goTo(i)}
-            className={`poster-dot${i === index ? " active" : ""}`}
-          />
-        ))}
-      </div>
+            className="poster-playback"
+            aria-label={isPlaying ? "暂停自动轮播" : "继续自动轮播"}
+            data-playing={isPlaying}
+            onClick={() => setIsPlaying((value) => !value)}
+          >
+            <span aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

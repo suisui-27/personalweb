@@ -5,7 +5,7 @@
     "location": "甘孜"
   },
   {
-    "src": "/assets/photography/nalati-grassland.jpg",
+    "src": "/assets/photography/nalati-grassland.avif",
     "name": "那拉提",
     "location": "伊犁"
   },
@@ -15,17 +15,17 @@
     "location": "昌吉"
   },
   {
-    "src": "/assets/photography/gongnaisi-01.jpg",
+    "src": "/assets/photography/gongnaisi-01.avif",
     "name": "218国道雪山",
     "location": "巴音郭楞"
   },
   {
-    "src": "/assets/photography/gongnaisi-02.jpg",
+    "src": "/assets/photography/gongnaisi-02.avif",
     "name": "218国道雪山",
     "location": "巴音郭楞"
   },
   {
-    "src": "/assets/photography/qingcheng-mountain.jpg",
+    "src": "/assets/photography/qingcheng-mountain.webp",
     "name": "青城山",
     "location": "成都"
   },
@@ -40,12 +40,12 @@
     "location": "甘孜"
   },
   {
-    "src": "/assets/photography/lenggacuo-02.jpg",
+    "src": "/assets/photography/lenggacuo-02.avif",
     "name": "冷噶措",
     "location": "甘孜"
   },
   {
-    "src": "/assets/photography/photo-2026-74643091.jpg",
+    "src": "/assets/photography/photo-2026-74643091.webp",
     "name": "魔都",
     "location": "上海"
   }

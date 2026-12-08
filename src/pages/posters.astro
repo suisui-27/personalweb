@@ -2,6 +2,8 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PosterCarousel from "../components/PosterCarousel";
 import { posterItems } from "../data/posters";
+
+const slides = posterItems.map(({ src, title, category }) => ({ src, title, category }));
 ---
 
 <BaseLayout title="平面设计 | 个人作品集">
@@ -12,7 +14,7 @@ import { posterItems } from "../data/posters";
 
     <section class="section dark-section">
       <div class="poster-stage reveal-item">
-        <PosterCarousel items={posterItems} client:load />
+        <PosterCarousel items={slides} client:load />
       </div>
     </section>
   </main>

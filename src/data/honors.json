@@ -14,7 +14,7 @@
     "year": "2025",
     "displayYear": "2025",
     "materials": [
-      { "src": "/assets/honors/2025-industrial-design-second.jpg", "title": "获奖证书", "kind": "image", "label": "JPG" },
+      { "src": "/assets/honors/2025-industrial-design-second.webp", "title": "获奖证书", "kind": "image", "label": "WEBP" },
       { "src": "/assets/honors/25工业设计大赛获奖名单.docx", "title": "工业设计大赛获奖名单", "kind": "document", "label": "DOCX" }
     ]
   },

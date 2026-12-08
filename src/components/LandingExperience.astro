@@ -6,15 +6,15 @@ interface Props {
 }
 
 const { videoSrc, videoVariant, randomize = false } = Astro.props;
-const imageSrc = "/assets/hero/home-hero.jpg";
+const imageSrc = "/assets/hero/home-hero.avif";
 const videoVariants = {
   studio: {
     src: "/assets/hero/home-background-pingpong-pexels-7828922.mp4",
-    poster: "/assets/hero/home-background-poster-pexels-7828922.jpg",
+    poster: "/assets/hero/home-background-poster-pexels-7828922.webp",
   },
   motion: {
     src: "/assets/hero/home-background-wave-pingpong-v2-pexels-34128903.mp4",
-    poster: "/assets/hero/home-background-poster-wave-v2-pexels-34128903.jpg",
+    poster: "/assets/hero/home-background-poster-wave-v2-pexels-34128903.webp",
   },
 };
 const entries = [
