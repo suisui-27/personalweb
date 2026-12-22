@@ -10,6 +10,7 @@ const portfolio = defineCollection({
     cover: z.string(),
     summary: z.string(),
     year: z.string(),
+    customLayout: z.boolean().optional(),
     featured: z.boolean().default(false),
     tags: z.array(z.string()).default([]),
     gallery: z

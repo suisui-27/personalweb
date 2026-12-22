@@ -1,0 +1,53 @@
+---
+interface Props {
+  name: "wave" | "symbol" | "vinyl";
+  class: string;
+  label?: string;
+}
+
+const { name, class: className, label } = Astro.props;
+// Inline only the project's own artwork at build time. Keep each VI palette intact.
+const artwork = import.meta.glob<string>("/public/assets/portfolio/beside/{wave,symbol,vinyl}-*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const art = (mode: "dark" | "light") => {
+  return artwork[`/public/assets/portfolio/beside/${name}-${mode}.svg`];
+};
+---
+<div
+  class={className}
+  data-motion={name}
+  role={label ? "img" : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : "true"}
+>
+  <Fragment set:html={art("dark")} />
+  <Fragment set:html={art("light")} />
+</div>
+
+<style>
+  [data-motion] {
+    pointer-events: none;
+    line-height: 0;
+  }
+  [data-motion] > :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  [data-motion="wave"] > :global(svg) {
+    height: 100%;
+  }
+  [data-motion] > :global(svg:last-child),
+  :global(html[data-theme="light"]) [data-motion] > :global(svg:first-child) {
+    display: none;
+  }
+  :global(html[data-theme="light"]) [data-motion] > :global(svg:last-child) {
+    display: block;
+  }
+  @media print {
+    [data-motion] > :global(svg) { break-inside: avoid; }
+  }
+</style>

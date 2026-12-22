@@ -1,0 +1,170 @@
+/* Chapter calls to action and the project footer */
+#project .sectiontop [data-book] {
+  background: var(--primary);
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 0 19px;
+  gap: 9px;
+  font-weight: 600;
+  transition: filter .2s;
+}
+#project .sectiontop [data-book]:hover { filter: brightness(1.12); }
+#project .crumb, #project .book-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.7vw, 28px);
+}
+#project .crumb span { color: var(--edge); }
+#project .book-links button {
+  min-height: 44px;
+  color: var(--copy);
+  gap: 8px;
+  font-weight: 500;
+}
+#project .book-links svg, #project .book-links button:hover { color: var(--primary); }
+#project .book-links::before {
+  content: "";
+  order: 1;
+  height: 15px;
+  border-left: 1px solid var(--hair);
+}
+#project .book-links button:last-child { order: 2; }
+
+/* The gallery still uses the single-screen viewer. */
+#viewer.reading[open] {
+  display: block;
+  padding: 0;
+}
+#viewer.reading > :not(.reader) { display: none; }
+#viewer .reader {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  --space: clamp(16px, 2vw, 32px);
+  --rail-width: clamp(156px, 13vw, 210px);
+}
+#viewer .bookbar {
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--hair);
+  gap: 12px;
+  font-size: 15px;
+}
+#viewer .bookbar .thumb-toggle[aria-expanded="true"] { color: var(--primary); }
+#viewer .book-count {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--label);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#viewer .book-zoom { margin-left: auto; font-size: 14px; }
+#viewer .book-body {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+#book-index, #viewer .book-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  overflow-anchor: none;
+}
+#book-index {
+  flex: none;
+  width: var(--rail-width);
+  padding: 20px;
+  background: var(--ink);
+  border-right: 1px solid var(--hair);
+}
+#viewer #book-index button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+#viewer #book-index button + button { margin-top: 20px; }
+#book-index img, #viewer .book-pages img {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 3 / 2;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--hair);
+}
+#book-index img { border-radius: 3px; }
+#viewer #book-index button:is(:hover,[aria-current]) { color: var(--primary); }
+#book-index button[aria-current] img {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+#viewer .book-scroll {
+  flex: 1;
+  background: color-mix(in srgb, var(--ink) 94%, var(--label));
+  padding: var(--space);
+  outline-offset: -2px;
+  scroll-padding-block: var(--space);
+}
+#viewer .book-pages {
+  position: relative;
+  width: min(100%, max(640px, 150dvh - 180px), 1440px);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space);
+  cursor: zoom-in;
+}
+#viewer .magnified .book-pages {
+  width: max(125%, min(1900px, 190dvh));
+  cursor: zoom-out;
+}
+#viewer .book-end {
+  position: sticky;
+  left: var(--space);
+  margin: var(--space) auto 0;
+  display: flex;
+  gap: clamp(14px, 4vw, 68px);
+  justify-content: center;
+}
+#viewer .book-end button { font-size: 14px; color: var(--label); }
+#viewer .book-end .other-book, #viewer .book-end button:hover { color: var(--primary); }
+
+@media (max-width: 760px) {
+  #project .sectiontop [data-book] {
+    padding-inline: 13px;
+    gap: 6px;
+  }
+  #project .sectiontop [data-book] .arrow, #project .crumb :is(img,span) { display: none; }
+  #project .book-links { gap: 10px; }
+  #project .book-links button { gap: 5px; }
+  #viewer .reader { --space: 10px; }
+  #viewer .bookbar { font-size: 14px; padding: 4px; gap: 4px; }
+  #viewer .book-count { font-size: 12px; }
+  #viewer .bookbar .close { font-size: 25px; }
+  #viewer .bookbar .book-zoom { font-size: 13px; }
+  #viewer #book-index {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    width: min(56vw, 212px);
+    box-shadow: 10px 0 28px var(--shade);
+  }
+  #viewer .book-scroll[inert] { opacity: .4; pointer-events: none; }
+  #viewer .magnified .book-pages { width: max(185%, 720px); }
+  #viewer .book-end button { font-size: 12px; }
+}
+@media (max-width: 440px) {
+  #project footer.inner { font-size: 12px; }
+  #project .book-links svg { display: none; }
+}
+@media (max-width: 360px) {
+  #project .book-links { gap: 6px; }
+  #project .sectiontop [data-book] { padding-inline: 10px; }
+}
+

@@ -4,7 +4,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import WorkCard from "../../components/WorkCard.astro";
 
 const portfolio = (await getCollection("portfolio")).sort((a, b) =>
-  b.data.year.localeCompare(a.data.year)
+  b.data.year.localeCompare(a.data.year) || Number(b.data.featured) - Number(a.data.featured)
 );
 ---
 
