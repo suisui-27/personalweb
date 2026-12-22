@@ -1,0 +1,170 @@
+---
+const chapters = [
+  ["identity", "品牌视觉"],
+  ["extraction", "声音提取"],
+  ["keepsakes", "声音留存"],
+  ["screens", "界面总览"],
+  ["system", "设计系统"],
+];
+---
+<nav class="chapter-nav" aria-label="项目章节" hidden>
+  <button type="button" aria-expanded="false" aria-controls="chapter-links">
+    <span class="current"></span>
+    <span class="toggle">目录</span>
+  </button>
+  <div id="chapter-links">
+    {chapters.map(([id, label], i) => (
+      <a href={`#${id}`} aria-label={label}>
+        <span class="number">{String(i + 1).padStart(2, "0")}</span>
+        <span class="label">{label}</span>
+      </a>
+    ))}
+  </div>
+</nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>("#project .chapter-nav")!;
+  const toggle = nav.querySelector("button")!;
+  const current = nav.querySelector(".current")!;
+  const links = Array.from(nav.querySelectorAll("a"));
+  const chapters = links.map(link => document.getElementById(link.hash.slice(1))!);
+  const ending = document.querySelector("#project .ending")!;
+  const compact = matchMedia("(max-width: 1050px)");
+  const expanded = () => toggle.getAttribute("aria-expanded") === "true";
+  function expand(open: boolean) {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.querySelector(".toggle")!.textContent = open ? "收起" : "目录";
+  }
+
+  let active = -1;
+  function update() {
+    let index = -1;
+    if (ending.getBoundingClientRect().top > innerHeight * 0.7) {
+      chapters.forEach((chapter, i) => {
+        if (chapter.getBoundingClientRect().top <= innerHeight * 0.33) index = i;
+      });
+    }
+    if (active === index) return;
+    active = index;
+    nav.hidden = index < 0;
+    expand(false);
+    links.forEach(link => link.removeAttribute("aria-current"));
+    if (index < 0) return;
+    const link = links[index];
+    link.setAttribute("aria-current", "location");
+    current.textContent = `${link.querySelector(".number")!.textContent}　${link.getAttribute("aria-label")}`;
+  }
+  toggle.addEventListener("click", () => expand(!expanded()));
+  links.forEach((link, i) => link.addEventListener("click", () => {
+    expand(false);
+    chapters[i].focus({ preventScroll: true });
+  }));
+  document.addEventListener("pointerdown", event => {
+    if (expanded() && !nav.contains(event.target as Node)) expand(false);
+  });
+  nav.addEventListener("focusout", event => {
+    if (!nav.contains(event.relatedTarget as Node)) expand(false);
+  });
+  nav.addEventListener("keydown", event => {
+    if (event.key === "Escape" && expanded()) {
+      expand(false);
+      toggle.focus();
+    }
+  });
+  compact.addEventListener("change", () => expand(false));
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  window.addEventListener("pageshow", update);
+  document.fonts.ready.then(update);
+  update();
+</script>
+
+<style>
+  .chapter-nav {
+    position: fixed;
+    top: 51%;
+    right: clamp(20px, 2.4vw, 54px);
+    transform: translateY(-50%);
+    z-index: 15;
+    color: var(--label);
+    font-size: 14px;
+  }
+  #chapter-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  :global(#project) .chapter-nav button, .number,
+  #chapter-links a:not([aria-current]) .label {
+    display: none;
+  }
+  :global(#project) .chapter-nav a {
+    justify-content: flex-end;
+    gap: 12px;
+    color: inherit;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :global(#project) .chapter-nav a:is([aria-current], :hover, :focus-visible), .current {
+    color: var(--primary);
+  }
+  #chapter-links a::after {
+    content: "";
+    width: 13px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.8;
+    transition: width 200ms;
+  }
+  #chapter-links a[aria-current]::after {
+    width: 26px;
+    height: 2px;
+    opacity: 1;
+  }
+  #chapter-links:is(:hover, :focus-within) a:not([aria-current]) .label {
+    display: inline;
+  }
+  @media (max-width: 1050px) {
+    .chapter-nav {
+      inset: var(--site-header-height) 0 auto;
+      transform: none;
+      background: var(--ink);
+      padding-inline: var(--section-gutter);
+      border-bottom: 1px solid var(--hair);
+      font-size: 13px;
+    }
+    :global(#project) .chapter-nav button {
+      display: flex;
+      width: 100%;
+      height: 44px;
+      justify-content: space-between;
+    }
+    .toggle::after {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-right: 1px solid;
+      border-bottom: 1px solid;
+      transform: translateY(-3px) rotate(45deg);
+      margin: 0 3px 0 10px;
+    }
+    [aria-expanded="true"] .toggle::after {
+      transform: translateY(1px) rotate(225deg);
+    }
+    [aria-expanded="false"] + #chapter-links, #chapter-links a::after {
+      display: none;
+    }
+    #chapter-links {
+      max-height: calc(100svh - var(--site-header-height) - 45px);
+      overflow-y: auto;
+      align-items: stretch;
+    }
+    :global(#project) .chapter-nav a { justify-content: flex-start; }
+    #chapter-links a:not([aria-current]) .label, .number { display: inline; }
+  }
+  @media print {
+    .chapter-nav { display: none; }
+  }
+</style>
+

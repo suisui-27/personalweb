@@ -1,0 +1,15 @@
+---
+interface Props {
+  book: "vi" | "ds";
+  compact?: boolean;
+}
+const { book, compact = false } = Astro.props;
+const name = book === "vi" ? "VI 手册" : "UI 手册";
+---
+<button type="button" data-book={book} aria-haspopup="dialog" aria-controls="viewer">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6ZM12 6V20" />
+  </svg>
+  {compact ? name : "查看 " + name}
+  {!compact && <i class="arrow up" aria-hidden="true"></i>}
+</button>

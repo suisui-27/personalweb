@@ -12,7 +12,7 @@ const { href, title, category, summary, cover } = Astro.props;
 
 <a class="work-card" href={href}>
   <div class="work-card-media">
-    <img src={cover} alt={title} loading="lazy" />
+    <img class:list={{ "beside-cover": cover.endsWith("/beside/cover.svg") }} src={cover} alt={title} loading="lazy" />
   </div>
   <div class="card-copy">
     <span class="card-kicker">{category}</span>
@@ -20,3 +20,13 @@ const { href, title, category, summary, cover } = Astro.props;
     <p>{summary}</p>
   </div>
 </a>
+
+<style>
+  @media (min-width: 721px) {
+    :global(.portfolio-grid) .work-card-media img.beside-cover {
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+  }
+</style>
