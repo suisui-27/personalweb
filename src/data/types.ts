@@ -49,9 +49,11 @@ export interface PosterItem {
 /* ── 摄影 / Photography ── */
 /** 单张摄影作品（对应 src/data/photography.ts） */
 export interface PhotographyItem {
-  src: string;
+  preview: string;
+  standard: string;
+  previewY?: number;
   name: string;
-  location: string;
+  location?: string;
 }
 
 /* ── 荣誉 / Honors ── */

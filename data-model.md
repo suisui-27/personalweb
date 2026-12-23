@@ -6,10 +6,10 @@
 
 | 模块 | 数据源 | 类型定义 | 资源目录 | 页面 |
 | --- | --- | --- | --- | --- |
-| 工业产品 | `src/content/portfolio/*.mdx` | `src/content/config.ts`、`PortfolioItem` | `public/assets/portfolio/{slug}/` | `/portfolio/`、`/portfolio/[slug]/` |
+| 产品设计 | `src/content/portfolio/*.mdx` | `src/content/config.ts`、`PortfolioItem` | `public/assets/portfolio/{slug}/` | `/portfolio/`、`/portfolio/[slug]/` |
 | 平面设计 | `src/data/posters.json` | `PosterItem` | `public/assets/posters/` | `/posters/` |
-| 摄影作品 | `src/data/photography.json` | `PhotographyItem` | `public/assets/photography/` | `/photography/` |
-| 个人成长 | `src/data/honors.json` | `HonorItem`、`HonorMaterial` | `public/assets/honors/` | `/honors/`、`/honors/[slug]/` |
+| 主线之外 | `src/data/photography.json` | `PhotographyItem` | Cloudinary 的 `seeItFirst` | `/photography/` |
+| 个人档案 | `src/data/honors.json` | `HonorItem`、`HonorMaterial` | `public/assets/honors/` | `/honors/`、`/honors/[slug]/` |
 | 个人介绍 | `src/data/selfIntro.ts` | 轻量对象 | `public/assets/profile/` | `/honors/` |
 
 `src/data/posters.ts`、`photography.ts`、`honors.ts` 是带类型的导出层。可变内容保存在 JSON 中，页面仍从对应的 `.ts` 文件导入。
@@ -18,16 +18,16 @@
 
 开发环境运行 `pnpm dev` 后，连续点击三次主导航或首页中的任一内容入口，会打开对应上传浮窗：
 
-- 工业产品
+- 产品设计
 - 平面设计
-- 摄影作品
-- 个人成长
+- 主线之外（添加 Cloudinary 摄影链接）
+- 个人档案（上传荣誉奖项）
 
 在任意非首页页面连续点击三次导航栏左侧的“主页”，会打开全屏内容编辑工作台。工作台可以筛选和编辑全部现有内容：
 
-- 工业产品：名称、类型、年份、简介，可选替换封面；MDX 正文和图库保持不变。
+- 产品设计：名称、类型、年份、简介，可选替换封面；MDX 正文和图库保持不变。
 - 平面设计：名称、类型、简介，可选替换图片。
-- 摄影作品：名称、地点，可选替换图片。
+- 摄影作品可编辑名称、地点和两种尺寸的 Cloudinary 链接。移除作品只修改清单，云端文件保持不变。
 - 荣誉奖项：年份、名称；证明材料可以保留、追加或整体替换。
 - 所有分类都可以删除；删除会同步移除数据记录和该条内容独占的本地资源，提交 Git 前仍可通过版本控制恢复。
 
@@ -62,7 +62,7 @@ pnpm dev
   -> git add / commit / push
 ```
 
-## 1. 工业产品
+## 1. 产品设计
 
 ### 上传字段
 
@@ -110,27 +110,23 @@ src/content/portfolio/{slug}.mdx
 
 上传图片保存到 `public/assets/posters/{slug}.{ext}`，随后把记录追加到 `src/data/posters.json`。轮播标题显示“名称 — 类型”，下方显示简介。
 
-## 3. 摄影作品
+## 3. 主线之外（摄影作品）
 
 ### PhotographyItem
 
+List 按清单顺序每 12 张分为一组，通过底部的循环按钮切换。沉浸模式会从全部入选照片中随机播放。共享图库中不属于本人的相册由 `src/data/photoAlbums.mjs` 排除，新增和修改条目时也执行此检查。
+
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `src` | `string` | 图片路径 |
-| `name` | `string` | 作品名称，不包含地点 |
-| `location` | `string` | 拍摄地点 |
+| `preview` | `string` | Cloudinary 的公开预览图，供列表和首帧使用 |
+| `previewY` | `number?` | 列表裁切的纵向位置百分比，默认居中，沉浸模式始终展示完整构图 |
+| `standard` | `string` | 使用标准图生成的 WebP 展示地址，长边至多 2560 像素 |
+| `name` | `string` | 作品名称 |
+| `location` | `string?` | 拍摄地点，留空时仅显示作品名 |
 
-上传图片保存到 `public/assets/photography/{slug}.{ext}`，随后把记录追加到 `src/data/photography.json`。
+本地工作台校验两条地址是否同属一个 Cloudinary 环境及同一个照片目录，保留各自的版本号。标准图使用 `c_limit,w_2560,h_2560/q_auto:best`，不裁切、不放大。云端须允许该展示变换。清单中不保存私有资源签名、原片链接或 API 密钥。
 
-页面统一组合为：
-
-```text
-{name} - {location}
-```
-
-该组合同时用于沉浸模式标题、List 模式名称和图片替代文本。已有摄影数据已根据图片内容拆分并补充地点。
-
-## 4. 个人成长与荣誉
+## 4. 个人档案与荣誉
 
 ### HonorItem
 
@@ -184,8 +180,8 @@ public/assets/honors/{slug}-2.{ext}
 
 | 目标 | 文件 |
 | --- | --- |
-| 修改工业产品字段 | `src/content/config.ts`、`src/data/types.ts`、上传集成 |
-| 新增或修改工业产品详情 | `src/content/portfolio/*.mdx` |
+| 修改产品设计字段 | `src/content/config.ts`、`src/data/types.ts`、上传集成 |
+| 新增或修改产品设计详情 | `src/content/portfolio/*.mdx` |
 | 修改平面设计数据 | `src/data/posters.json` |
 | 修改摄影数据 | `src/data/photography.json` |
 | 修改荣誉数据 | `src/data/honors.json` |

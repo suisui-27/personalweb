@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isExcludedPhoto } from "../data/photoAlbums.mjs";
 
 const root = process.cwd();
 const jsonPaths = {
@@ -125,7 +126,7 @@ async function readEditorData() {
   return {
     portfolio,
     poster: poster.map((item) => ({ ...item, id: item.src })),
-    photography: photography.map((item) => ({ ...item, id: item.src, title: item.name })),
+    photography: photography.map((item) => ({ ...item, id: item.preview, title: item.name })),
     honor: honor.map((item) => ({ ...item, id: item.slug })),
   };
 }
@@ -163,7 +164,7 @@ async function savePortfolio(form) {
 async function updatePortfolio(form) {
   const id = textField(form, "id");
   const filename = path.join(portfolioDirectory, `${path.basename(id)}.mdx`);
-  if (!existsSync(filename)) throw new Error("没有找到这项工业产品。");
+  if (!existsSync(filename)) throw new Error("未找到这件产品设计作品。");
   let source = await readFile(filename, "utf8");
   const title = textField(form, "title");
   const category = textField(form, "category");
@@ -225,36 +226,41 @@ async function updatePoster(form) {
   return ["src/data/posters.json", ...(image ? [src] : [])];
 }
 
-async function savePhotography(form) {
-  const name = textField(form, "title");
-  const location = textField(form, "location");
-  const [image] = uploadFiles(form);
-  if (!image || !imageExtensions.has(fileExtension(image))) throw new Error("请选择摄影图片。");
-
-  const items = await readJson(jsonPaths.photography);
-  const slug = await uniqueSlug(slugify(name, "photo"), (value) => items.some((item) => path.parse(item.src).name === value));
-  const filename = await saveFile(image, path.join(root, "public/assets/photography"), slug);
-  const src = `/assets/photography/${filename}`;
-  items.push({ src, name, location });
-  await writeJson(jsonPaths.photography, items);
-  return [src, "src/data/photography.json"];
+function photoFromForm(form) {
+  const preview = textField(form, "preview");
+  const standard = textField(form, "standard");
+  if (isExcludedPhoto(preview) || isExcludedPhoto(standard)) {
+    throw new Error("该相册属于其他摄影师，不能加入个人作品集。");
+  }
+  // 两种资源的版本号可能不同。只保存公开展示地址，丢弃私有文件的签名。
+  const small = preview.match(/^https:\/\/res\.cloudinary\.com\/([\w-]+)\/image\/upload\/v\d+\/(see-it-first\/[\w-]+\/[\w-]+)\/preview\.webp$/);
+  const large = standard.match(/^https:\/\/res\.cloudinary\.com\/([\w-]+)\/image\/private\/(?:s--[\w-]+--\/)?(?:c_limit,w_2560,h_2560\/q_auto:best\/)?(v\d+)\/(see-it-first\/[\w-]+\/[\w-]+)\/standard\.(?:jpg|webp)$/);
+  if (!small || !large || small[1] !== large[1] || small[2] !== large[3]) {
+    throw new Error("请填写同一张 Cloudinary 照片的 preview 和 standard 链接。");
+  }
+  return {
+    name: textField(form, "title"),
+    location: textField(form, "location", false),
+    preview,
+    standard: `https://res.cloudinary.com/${large[1]}/image/private/c_limit,w_2560,h_2560/q_auto:best/${large[2]}/${large[3]}/standard.webp`,
+  };
 }
 
-async function updatePhotography(form) {
-  const id = textField(form, "id");
+async function savePhotography(form, id = null) {
+  const photo = photoFromForm(form);
   const items = await readJson(jsonPaths.photography);
-  const index = items.findIndex((item) => item.src === id);
+  const index = id === null ? items.length : items.findIndex((item) => item.preview === id);
   if (index < 0) throw new Error("没有找到这项摄影作品。");
-  const [image] = uploadFiles(form);
-  let src = items[index].src;
-  if (image) {
-    if (!imageExtensions.has(fileExtension(image))) throw new Error("摄影作品必须是图片文件。");
-    const filename = await saveFile(image, path.join(root, "public/assets/photography"), path.parse(src).name);
-    src = `/assets/photography/${filename}`;
+  if (items.some((item, i) => i !== index && item.preview === photo.preview)) {
+    throw new Error("这张照片已在作品清单中。");
   }
-  items[index] = { src, name: textField(form, "title"), location: textField(form, "location") };
+  items[index] = photo.preview === id ? { ...items[index], ...photo } : photo;
   await writeJson(jsonPaths.photography, items);
-  return ["src/data/photography.json", ...(image ? [src] : [])];
+  return ["src/data/photography.json"];
+}
+
+function updatePhotography(form) {
+  return savePhotography(form, textField(form, "id"));
 }
 
 async function saveHonor(form) {
@@ -339,7 +345,7 @@ async function updateContent(form) {
 async function deletePortfolio(form) {
   const id = path.basename(textField(form, "id"));
   const filename = path.join(portfolioDirectory, `${id}.mdx`);
-  if (!existsSync(filename)) throw new Error("没有找到这项工业产品。");
+  if (!existsSync(filename)) throw new Error("未找到这件产品设计作品。");
   const source = await readFile(filename, "utf8");
   const cover = readFrontmatterScalar(source, "cover");
   await rm(filename, { force: true });
@@ -357,17 +363,15 @@ async function deleteJsonItem(form, type) {
   const id = textField(form, "id");
   const filename = jsonPaths[type];
   const items = await readJson(filename);
-  const index = items.findIndex((item) => type === "honor" ? item.slug === id : item.src === id);
+  const idField = { honor: "slug", photography: "preview", poster: "src" }[type];
+  const index = items.findIndex((item) => item[idField] === id);
   if (index < 0) throw new Error("没有找到要删除的内容。");
   const [removed] = items.splice(index, 1);
   await writeJson(filename, items);
+  if (type === "photography") return ["src/data/photography.json"];
 
   const assets = type === "honor" ? (removed.materials ?? []).map((material) => material.src) : [removed.src];
-  const allowedDirectory = type === "poster"
-    ? "/assets/posters/"
-    : type === "photography"
-      ? "/assets/photography/"
-      : "/assets/honors/";
+  const allowedDirectory = type === "poster" ? "/assets/posters/" : "/assets/honors/";
   await Promise.all(assets.map((src) => removePublicAsset(src, allowedDirectory)));
   return [path.relative(root, filename).replaceAll("\\", "/"), ...assets].filter(Boolean);
 }

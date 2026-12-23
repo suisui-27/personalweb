@@ -10,7 +10,7 @@
     </header>
 
     <nav class="local-editor-tabs" aria-label="内容分类">
-      <button type="button" data-editor-type="portfolio" aria-pressed="true">工业产品</button>
+      <button type="button" data-editor-type="portfolio" aria-pressed="true">产品设计</button>
       <button type="button" data-editor-type="poster" aria-pressed="false">平面设计</button>
       <button type="button" data-editor-type="photography" aria-pressed="false">摄影作品</button>
       <button type="button" data-editor-type="honor" aria-pressed="false">荣誉奖项</button>
@@ -74,9 +74,10 @@
               <section class="local-upload-fields" data-editor-fields="photography" hidden>
                 <div class="local-upload-grid">
                   <label><span>作品名称</span><input name="title" type="text" required /></label>
-                  <label><span>拍摄地点</span><input name="location" type="text" required /></label>
+                  <label><span>拍摄地点（可选）</span><input name="location" type="text" /></label>
                 </div>
-                <label class="local-upload-file"><span>替换摄影图片（可选）</span><input name="files" type="file" accept="image/*" /><small>不选择文件时保留当前图片。</small></label>
+                <label><span>Cloudinary 预览图</span><input name="preview" type="url" required /></label>
+                <label><span>Cloudinary 标准图</span><input name="standard" type="url" required /></label>
               </section>
 
               <section class="local-upload-fields" data-editor-fields="honor" hidden>
@@ -138,7 +139,7 @@
   let activeItem: EditorItem | null = null;
 
   const itemSecondary = (item: EditorItem) => {
-    if (activeType === "photography") return item.location;
+    if (activeType === "photography") return item.location || "Cloudinary";
     return [item.year, item.category].filter(Boolean).join(" · ");
   };
 
@@ -180,7 +181,7 @@
     const idLabel = editorForm.querySelector<HTMLElement>("[data-editor-id-label]");
     if (typeInput) typeInput.value = activeType;
     if (idInput) idInput.value = item.id;
-    if (idLabel) idLabel.textContent = item.id;
+    if (idLabel) idLabel.textContent = activeType === "photography" ? "Cloudinary" : item.id;
 
     editor.querySelectorAll<HTMLElement>("[data-editor-fields]").forEach((section) => {
       const active = section.dataset.editorFields === activeType;
@@ -194,10 +195,12 @@
       setControlValue(section, "year", item.year);
       setControlValue(section, "summary", item.summary);
       setControlValue(section, "location", item.location);
+      setControlValue(section, "preview", item.preview);
+      setControlValue(section, "standard", item.standard);
       setControlValue(section, "materialMode", "keep");
     });
 
-    const image = activeType === "portfolio" ? item.cover : activeType === "honor" ? item.materials?.find((material: Record<string, string>) => material.kind === "image")?.src : item.src;
+    const image = activeType === "portfolio" ? item.cover : activeType === "honor" ? item.materials?.find((material: Record<string, string>) => material.kind === "image")?.src : item.preview ?? item.src;
     if (editorPreview && editorPreviewImage) {
       editorPreview.hidden = !image;
       if (image) {
@@ -301,7 +304,9 @@
 
   editorDelete?.addEventListener("click", async () => {
     if (!editorForm || !editorDelete || !editorResult || !activeItem) return;
-    const confirmed = window.confirm(`确定删除“${activeItem.title}”吗？相关数据和本地资源文件会一并删除，此操作需要通过 Git 才能撤销。`);
+    const confirmed = window.confirm(activeType === "photography"
+      ? `确定从网站移除“${activeItem.title}”吗？Cloudinary 中的照片会保留。`
+      : `确定删除“${activeItem.title}”吗？相关数据和本地资源文件会一并删除，此操作需要通过 Git 才能撤销。`);
     if (!confirmed) return;
 
     const requestData = new FormData();
@@ -310,7 +315,7 @@
     editorDelete.disabled = true;
     if (editorSubmit) editorSubmit.disabled = true;
     editorDelete.textContent = "正在删除…";
-    editorResult.textContent = "正在删除数据和对应资源。";
+    editorResult.textContent = activeType === "photography" ? "正在从作品清单移除照片。" : "正在删除数据和对应资源。";
     editorResult.dataset.state = "working";
     try {
       const response = await fetch("/__local-content/delete", { method: "POST", body: requestData });

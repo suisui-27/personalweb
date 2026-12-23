@@ -13,20 +13,20 @@ const educationItems = [
   {
     period: "2021 — 2025",
     school: "中国农业大学",
-    major: "机械类 · 工业设计",
+    major: "机械设计",
   },
 ];
 const introParagraphs = selfIntro.paragraphs;
 ---
 
-<BaseLayout title="个人成长 | 个人作品集">
+<BaseLayout title="个人档案 | 个人作品集">
   <main class="growth-page leadership-page">
     <section class="leadership-hero" aria-labelledby="growth-title">
       <div class="leadership-hero-inner">
         <div class="leadership-title-block reveal-item">
           <h1 id="growth-title">{displayName}</h1>
           <p class="leadership-role">哈尔滨工业大学机械工程硕士</p>
-          <p class="leadership-discipline">工业设计背景 / 机械工程方向</p>
+          <p class="leadership-discipline">{selfIntro.discipline}</p>
           <ul class="leadership-education-list leadership-education-list--hero" aria-label="教育经历">
             {educationItems.map((item) => (
               <li>

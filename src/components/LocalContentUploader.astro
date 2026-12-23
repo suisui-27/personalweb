@@ -51,9 +51,10 @@
       <section class="local-upload-fields" data-upload-fields="photography" hidden>
         <div class="local-upload-grid">
           <label><span>作品名称</span><input name="title" type="text" required /></label>
-          <label><span>拍摄地点</span><input name="location" type="text" placeholder="城市 · 具体地点" required /></label>
+          <label><span>拍摄地点（可选）</span><input name="location" type="text" placeholder="城市 · 具体地点" /></label>
         </div>
-        <label class="local-upload-file"><span>摄影图片</span><input name="files" type="file" accept="image/*" required /></label>
+        <label><span>Cloudinary 预览图</span><input name="preview" type="url" placeholder="https://res.cloudinary.com/…/preview.webp" required /></label>
+        <label><span>Cloudinary 标准图</span><input name="standard" type="url" placeholder="https://res.cloudinary.com/…/standard.jpg" required /></label>
       </section>
 
       <section class="local-upload-fields" data-upload-fields="honor" hidden>
@@ -89,9 +90,9 @@
   const submitButton = dialog?.querySelector<HTMLButtonElement>(".local-upload-submit");
 
   const labels: Record<UploadType, { title: string; description: string }> = {
-    portfolio: { title: "新增工业产品", description: "保存基础资料与封面，并生成一份待 AI 深化的三级页面 MDX。" },
+    portfolio: { title: "新增产品设计", description: "保存基础资料与封面，并生成一份待 AI 深化的三级页面 MDX。" },
     poster: { title: "新增平面设计", description: "图片写入平面作品目录，资料同步追加到作品清单。" },
-    photography: { title: "新增摄影作品", description: "名称与地点会组合为“名称 - 地点”显示。" },
+    photography: { title: "新增摄影作品", description: "粘贴同一张照片的 preview 和 standard 链接。只写入网站清单，不修改云端文件。" },
     honor: { title: "新增个人荣誉", description: "证明材料支持多种格式和多个文件，也可以稍后补充。" },
   };
 

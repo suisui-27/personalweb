@@ -1,6 +1,6 @@
 # SuisuiGallery / Personal Web
 
-个人作品集网站，使用 Astro 构建，内容围绕工业产品、平面设计、摄影作品和个人成长四个入口组织。
+个人作品集网站，使用 Astro 构建。产品设计、平面设计、主线之外和个人档案四个入口由 [navigation.ts](src/data/navigation.ts) 统一配置。
 
 <img src="public/assets/readme/cover.webp" alt="README cover" width="284">
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | Astro 5 | 静态站点、路由、页面与内容集合 |
 | React 19 | 海报轮播等交互组件 |
-| MDX | 工业产品详情正文 |
+| MDX | 产品设计详情正文 |
 | GSAP + ScrollTrigger | 页面入场、滚动入场和过渡动效 |
 | Three.js | 首页轻量 3D 点缀 |
 | TypeScript | 数据模型和交互脚本类型 |
@@ -68,19 +68,19 @@ personalweb/
 | 页面 | 路由 | 主要数据来源 | 当前设计 |
 | --- | --- | --- | --- |
 | 首页 | `/` | `src/components/LandingExperience.astro` | 四个入口组成首屏；每次访问在图片和两个视频背景间随机。 |
-| 工业产品 | `/portfolio/` | `src/content/portfolio/*.mdx` | 作品卡片网格，卡片链接到三级详情页。 |
-| 工业产品详情 | `/portfolio/[slug]/` | `src/content/portfolio/*.mdx` | 与荣誉详情统一为 1060px 内容宽度；返回按钮对齐内容左侧；标题单行动态字号。 |
+| 产品设计 | `/portfolio/` | `src/content/portfolio/*.mdx` | 作品卡片网格，卡片链接到三级详情页。 |
+| 产品设计详情 | `/portfolio/[slug]/` | `src/content/portfolio/*.mdx` | 与荣誉详情统一为 1060px 内容宽度；返回按钮对齐内容左侧；标题单行动态字号。 |
 | 平面设计 | `/posters/` | `src/data/posters.ts` | 无页面滚动的海报浏览体验，图片预加载并淡入淡出切换。 |
-| 摄影作品 | `/photography/` | `src/data/photography.ts` | 沉浸式单张照片展示；点击或定时随机切换；`List/Back` 按钮固定宽度。 |
-| 个人成长 | `/honors/` | `src/data/selfIntro.ts`、`src/data/honors.ts`、页面内教育经历 | 顶部为头像、姓名、定位与教育经历；正文与荣誉奖项左右布局，移动端上下布局。 |
-| 荣誉详情 | `/honors/[slug]/` | `src/data/honors.ts` | 与工业产品详情统一宽度；标题单行动态字号；支持图片和 docx 文档。 |
+| 主线之外 | `/photography/` | `src/data/photography.json` | 默认显示每组 12 张的 Cloudinary 摄影列表。点击作品或 Play 进入沉浸浏览。 |
+| 个人档案 | `/honors/` | `src/data/selfIntro.ts`、`src/data/honors.ts`、页面内教育经历 | 顶部展示头像、姓名、定位与教育经历。正文与荣誉奖项左右布局，移动端上下布局。 |
+| 荣誉详情 | `/honors/[slug]/` | `src/data/honors.ts` | 与产品设计详情统一宽度；标题单行动态字号；支持图片和 docx 文档。 |
 
 ## 主题与布局
 
 - 全站深浅色切换由 [BaseLayout.astro](src/layouts/BaseLayout.astro) 和 [global.css](src/styles/global.css) 控制。
 - 浅色模式主背景为 `#f5f5f7`。
 - 二级与三级页面导航栏使用相同主题切换按钮。
-- 工业产品详情页和荣誉详情页共享 1060px 的主要内容宽度，返回按钮位于该内容宽度的左上角。
+- 产品设计详情页和荣誉详情页共享 1060px 的主要内容宽度，返回按钮位于该内容宽度的左上角。
 - 三级详情页标题通过 `--title-chars` 动态调整字号，尽量保持单行。
 
 ## 随机主页背景
@@ -96,7 +96,7 @@ personalweb/
 
 ## 内容维护
 
-### 新增或修改工业产品
+### 新增或修改产品设计
 
 1. 在 `src/content/portfolio/` 新建或编辑 `.mdx` 文件，文件名即 URL slug。
 2. 修改 frontmatter：`title`、`category`、`cover`、`summary`、`year`、`featured`、`tags`、`gallery`。
@@ -113,13 +113,11 @@ personalweb/
 
 ### 修改摄影作品
 
-编辑 `src/data/photography.ts`。每条数据包含：
+在本地内容工作台粘贴同一张照片的 Cloudinary `preview` 和 `standard` 链接，填写作品名，地点可选。也可以参照 `src/data/photography.json` 中已有条目编辑。清单顺序对应 List 的顺序。
 
-```ts
-{ src: "/assets/photography/lenggacuo-03.jpg", name: "题目 / 地点" }
-```
+仅保存公开可展示的链接。工作台会将私有标准图地址转换为不带签名的 WebP 展示地址。构建和浏览均无需 API 密钥，移除条目不会删除云端文件。
 
-### 修改个人成长介绍
+### 修改个人档案
 
 当前 `/honors/` 页面使用：
 
@@ -132,14 +130,14 @@ personalweb/
 ```text
 Li Suisui
 哈尔滨工业大学机械工程硕士
-工业设计背景 / 机械工程方向
+研究方向 · 增材制造缺陷在线监测
 ```
 
 教育经历当前在 [honors.astro](src/pages/honors.astro) 中维护，展示为日期、学校、专业三列：
 
 ```text
 2025 — 至今   哈尔滨工业大学   机械工程
-2021 — 2025  中国农业大学     机械类 · 工业设计
+2021 — 2025  中国农业大学     机械设计
 ```
 
 ### 修改荣誉奖项
@@ -163,10 +161,10 @@ Li Suisui
 
 - 全局样式和响应式规则：`src/styles/global.css`
 - 站点布局、导航、主题切换、加载器：`src/layouts/BaseLayout.astro`
-- 工业产品卡片：`src/components/WorkCard.astro`
+- 产品设计卡片：`src/components/WorkCard.astro`
 - 平面设计轮播：`src/components/PosterCarousel.tsx`
 - 摄影页交互：`src/pages/photography.astro`
-- 个人成长页结构：`src/pages/honors.astro`
+- 个人档案页结构：`src/pages/honors.astro`
 - 荣誉详情页结构：`src/pages/honors/[slug].astro`
 
 ## 注意事项

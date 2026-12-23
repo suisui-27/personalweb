@@ -1254,6 +1254,22 @@ h3 {
   visibility: visible;
 }
 
+/* Use the site's fixed cube while the next photograph is decoding. */
+.photo-experience ~ .site-loader.is-hidden {
+  background: rgb(0 0 0 / 55%);
+  transition: none;
+}
+
+html[data-theme="light"] .photo-experience ~ .site-loader.is-hidden {
+  background: rgb(245 245 247 / 60%);
+}
+
+.photo-experience:has([data-photo-stage][aria-busy="true"]) ~ .site-loader.is-hidden {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 160ms ease-out;
+}
+
 .loader {
   width: var(--loader-size, 100px);
   height: var(--loader-size, 100px);
@@ -1329,19 +1345,9 @@ h3 {
 }
 
 .asset-loader.is-hidden,
-.has-asset-loader:not(.is-asset-loading) > .asset-loader:not(.photo-stage-loader) {
+.has-asset-loader:not(.is-asset-loading) > .asset-loader {
   opacity: 0;
   visibility: hidden;
-}
-
-.photo-stage-loader {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.photo-immersive-panel.is-loading .photo-stage-loader {
-  opacity: 1;
-  visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1641,11 +1647,34 @@ h3 {
   padding-block: clamp(24px, 5vw, 56px);
   color: var(--white);
   background: #000;
-  border-top: 1px solid rgba(255, 253, 250, 0.1);
 }
 
-.photo-list-panel[hidden] {
+.photo-list-panel[hidden],
+.photo-list-grid[hidden] {
   display: none;
+}
+
+.photo-refresh {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: clamp(22px, 4vh, 40px) auto 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: opacity 220ms ease, border-color 220ms ease, color 220ms ease;
+}
+
+.photo-refresh:hover,
+.photo-refresh:focus-visible {
+  opacity: 1;
+  border-color: currentColor;
+  color: var(--gold);
 }
 
 .photo-list-panel.is-opening {
@@ -2288,12 +2317,76 @@ h3 {
   min-height: 0;
 }
 
-.photo-list-open .photo-immersive-panel {
-  display: none;
-}
+/* Fit a group of 12 plus the switch button in the available list panel.
+   Keep the scrolling layout where thumbnails would be too small. */
+@media (min-width: 721px) and (min-height: 460px),
+       (min-width: 600px) and (min-height: 700px) {
+  .photo-list-panel {
+    container: photo-list / size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    place-items: center;
+    gap: clamp(10px, 1.8dvh, 22px);
+    padding-block: clamp(10px, 2dvh, 26px);
+  }
 
-.photo-list-open .photo-list-panel {
-  border-top: 0;
+  .photo-refresh {
+    width: clamp(38px, 5.5dvh, 48px);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+  }
+
+  /* Cap both dimensions so unusually wide or tall windows do not overcrop the previews. */
+  .photo-list-grid {
+    width: min(100%, 180cqh);
+    height: min(100%, 85cqw);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, 1.4cqh, 16px);
+  }
+
+  @container photo-list (aspect-ratio > 11 / 5) {
+    .photo-list-grid {
+      width: min(100%, 350cqh);
+      height: min(100%, 32cqw);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container photo-list (aspect-ratio < 6 / 5) {
+    .photo-list-grid {
+      width: 100%;
+      height: min(100%, 135cqw);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .photo-list-item {
+    grid-template-rows: minmax(0, 1fr) clamp(28px, 5cqh, 40px);
+    gap: 0 8px;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .photo-list-item img {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  @container (width < 160px) {
+    .photo-list-item span {
+      padding-left: 8px;
+    }
+
+    .photo-list-item strong {
+      padding-right: 8px;
+      font-size: 12px;
+    }
+  }
 }
 
 .photo-bg {
@@ -2701,7 +2794,6 @@ html[data-theme="light"] .photo-control-row::after {
 html[data-theme="light"] .photo-list-panel {
   color: #171717;
   background: #f5f5f7;
-  border-top-color: rgba(23, 23, 23, 0.12);
 }
 
 html[data-theme="light"] .photo-list-item {

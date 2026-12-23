@@ -1,4 +1,6 @@
 ---
+import { navItems } from "../data/navigation";
+
 interface Props {
   videoSrc?: string;
   videoVariant?: "studio" | "motion";
@@ -17,12 +19,6 @@ const videoVariants = {
     poster: "/assets/hero/home-background-poster-wave-v2-pexels-34128903.webp",
   },
 };
-const entries = [
-  { href: "/portfolio/", label: "工业产品", uploadType: "portfolio" },
-  { href: "/posters/", label: "平面设计", uploadType: "poster" },
-  { href: "/photography/", label: "摄影作品", uploadType: "photography" },
-  { href: "/honors/", label: "个人成长", uploadType: "honor" },
-];
 ---
 
 <main
@@ -52,28 +48,48 @@ const entries = [
 
   <div class="landing-content">
     <div class="landing-head">
-      <p class="landing-eyebrow">Industrial Design / Mechanical Engineering</p>
+      <p class="landing-eyebrow" lang="en">I turn questions into prototypes.</p>
       <h1 class="landing-title">
         <span class="title-line title-line-left">把设计直觉落到</span>
         <span class="title-line title-line-right">可验证的工程细节</span>
       </h1>
     </div>
 
-    <nav class="landing-entries" aria-label="作品入口">
-      {entries.map((item) => (
-        <a class="landing-entry" href={item.href} data-local-upload={import.meta.env.DEV ? item.uploadType : undefined}>
-          <span class="entry-title"><span class="entry-dot" aria-hidden="true"></span>{item.label}</span>
-          <span class="entry-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="4" y1="12" x2="20" y2="12"></line>
-              <polyline points="14,6 20,12 14,18"></polyline>
-            </svg>
-          </span>
+    <nav class="landing-entries" aria-label="作品入口" style={`--entry-count: ${navItems.length}`}>
+      {navItems.map(({ href, label, uploadType }, index) => (
+        <a
+          class="landing-entry"
+          href={href}
+          style={`--entry-index: ${index}`}
+          data-local-upload={import.meta.env.DEV ? uploadType : undefined}
+        >
+          <span class="entry-title">{label}</span>
+          <svg class="entry-arrow" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <g class="entry-diagonal">
+              <path d="M4 16 16 4" />
+              <path class="entry-tip" d="M16 4H5.8" pathLength="1" />
+              <path class="entry-tip" d="M16 4V14.2" pathLength="1" />
+            </g>
+          </svg>
         </a>
       ))}
     </nav>
   </div>
 </main>
+
+<script>
+  // 鼠标停在入口上时，Tab 切换只高亮键盘焦点，直到鼠标再次移动。
+  const entries = document.querySelector(".landing-entries");
+  if (entries) {
+    const followPointer = () => entries.removeAttribute("data-keyboard");
+    entries.addEventListener("focusin", ({ target }) => {
+      if (!(target instanceof Element) || !target.matches(":focus-visible")) return;
+      entries.setAttribute("data-keyboard", "");
+      entries.addEventListener("pointermove", followPointer, { once: true });
+    });
+    entries.addEventListener("focusout", followPointer);
+  }
+</script>
 
 {randomize && (
   <script is:inline>
@@ -237,12 +253,12 @@ const entries = [
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 110px 20px 48px;
+    padding: 32px 5.5vw max(11svh, env(safe-area-inset-bottom));
   }
 
   .landing-head {
     width: 100%;
-    margin-bottom: 40px;
+    margin-bottom: 7.5svh;
   }
 
   .landing-eyebrow {
@@ -251,7 +267,7 @@ const entries = [
     margin: 0 0 12px;
     padding-left: 16px;
     color: var(--gold);
-    font-size: 11px;
+    font-size: min(2.55vw, 11px);
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -269,22 +285,26 @@ const entries = [
     transform: translateY(-50%);
   }
 
+  .landing-title,
+  .entry-title {
+    color: var(--white);
+    font-weight: 500;
+    font-style: italic;
+  }
+
   .landing-title {
     display: flex;
     flex-direction: column;
     gap: 0.22em;
     margin: 0;
-    font-weight: 500;
-    font-style: italic;
+    font-size: min(9.5vw, 38px);
     line-height: 1.22;
     letter-spacing: 0.02em;
     opacity: 0.7;
-    transition: opacity 300ms ease, color 300ms ease;
+    transition: opacity 300ms ease;
   }
 
   .landing-title:hover {
-    color: rgba(255, 253, 250, 1);
-    text-shadow: none;
     opacity: 1;
   }
 
@@ -302,84 +322,102 @@ const entries = [
   }
 
   .landing-entries {
+    --entry-ease: cubic-bezier(.33, .02, .23, 1);
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 0;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     width: 100%;
+    min-height: max(44px, 6.5vh);
+    container-type: inline-size;
   }
 
   .landing-entry {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    padding: 8px 0 22px;
-    color: rgba(255, 253, 250, 0.55);
-    border-top: 1px solid rgba(255, 253, 250, 0.85);
-    transition: color 260ms ease, border-color 260ms ease;
-  }
-
-  .landing-entry:hover,
-  .landing-entry:focus-visible,
-  .landing-entry:hover:not(:first-child),
-  .landing-entry:focus-visible:not(:first-child) {
-    color: rgba(255, 253, 250, 0.95);
-    border-top-color: var(--gold);
-    outline: 0;
-  }
-
-  .landing-entry:not(:first-child) {
-    border-top-color: rgba(255, 253, 250, 0.18);
-  }
-
-  .entry-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1.25;
+    justify-content: center;
+    font-size: min(clamp(12px, 3.3vw, 15px), calc(100cqi / var(--entry-count) / 5.2));
+    line-height: 1.34;
+    letter-spacing: .05em;
     white-space: nowrap;
   }
 
-  .entry-dot {
-    display: inline-block;
-    width: 4px;
-    height: 4px;
-    background: currentColor;
-    border-radius: 50%;
-    vertical-align: middle;
-    transition: color 260ms ease;
+  /* 点击区域等宽，按栏目位置分配两侧留白，让首尾与标题对齐。 */
+  .landing-entry::before,
+  .landing-entry::after {
+    content: "";
+    flex-basis: 0;
+  }
+
+  .landing-entry::before {
+    flex-grow: var(--entry-index);
+  }
+
+  .landing-entry::after {
+    flex-grow: calc(var(--entry-count) - 1 - var(--entry-index));
+  }
+
+  .entry-title {
+    opacity: var(--entry-opacity, .63);
+    transition: opacity 480ms var(--entry-ease);
   }
 
   .entry-arrow {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    place-items: center;
-    flex-shrink: 0;
-    transition: color 260ms ease;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin-inline: .18em -.22em;
+    color: var(--gold);
+    opacity: var(--arrow-opacity, .48);
+    transition: opacity 480ms var(--entry-ease);
   }
 
-  .entry-arrow svg {
-    width: 20px;
-    height: 20px;
-    transform: rotate(-45deg);
-    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), color 260ms ease;
+  .entry-diagonal {
+    transform-origin: center;
+    transform: rotate(var(--arrow-angle, -21deg));
+    transition: transform 425ms cubic-bezier(.36, 0, .27, 1) var(--shaft-delay, 48ms);
   }
 
-  .landing-entry:hover .entry-arrow svg,
-  .landing-entry:focus-visible .entry-arrow svg {
-    transform: rotate(0deg);
+  .entry-tip {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: var(--tip-offset, 1);
+    opacity: var(--tip-opacity, 0);
+    transition:
+      stroke-dashoffset 380ms cubic-bezier(.34, 0, .23, 1) var(--tip-delay, 0ms),
+      opacity 200ms ease var(--tip-delay, 0ms);
+  }
+
+  .landing-entry:active,
+  .landing-entries:not([data-keyboard]) .landing-entry:hover,
+  .landing-entries:is([data-keyboard], :not(:hover)) .landing-entry:focus-visible {
+    --entry-opacity: 1;
+    --arrow-opacity: 1;
+    --arrow-angle: 0deg;
+    --shaft-delay: 0ms;
+    --tip-offset: 0;
+    --tip-opacity: 1;
+    --tip-delay: 70ms;
+  }
+
+  @media (min-width: 431px) {
+    .landing-entry {
+      letter-spacing: .085em;
+      font-size: min(15px, calc(100cqi / var(--entry-count) / 6.33));
+    }
+
+    .entry-arrow {
+      width: 1.1em;
+      height: 1.1em;
+      margin-inline-start: .34em;
+    }
   }
 
   @media (min-width: 561px) {
     .landing-content {
-      padding: 120px 48px 80px;
+      padding: 80px 48px 10vh;
     }
 
     .landing-head {
-      margin-bottom: 56px;
+      margin-bottom: 6vh;
     }
 
     .landing-title {
@@ -387,21 +425,15 @@ const entries = [
       line-height: 1.18;
     }
 
-    .landing-entries {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 24px;
-    }
-
     .landing-entry {
-      padding: 10px 0 24px;
+      font-size: min(max(14px, 2.4cqi), calc(100cqi / var(--entry-count) / 7.5));
+      letter-spacing: .125em;
     }
 
-    .landing-entry:not(:first-child) {
-      border-top-color: rgba(255, 253, 250, 0.85);
-    }
-
-    .entry-title {
-      font-size: 22px;
+    .entry-arrow {
+      width: 1.24em;
+      height: 1.24em;
+      margin-inline-start: .74em;
     }
   }
 
@@ -413,24 +445,11 @@ const entries = [
     }
 
     .landing-content {
-      padding: 120px 56px 100px;
-    }
-
-    .landing-head {
-      margin-bottom: 64px;
+      padding-inline: 56px;
     }
 
     .landing-title {
       font-size: 60px;
-    }
-
-    .landing-entries {
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-    }
-
-    .entry-title {
-      font-size: 22px;
     }
   }
 
@@ -453,10 +472,6 @@ const entries = [
       transform: translateX(-50%);
     }
 
-    .landing-head {
-      margin-bottom: min(2.25vw, 4vh);
-    }
-
     .landing-eyebrow {
       margin-bottom: min(0.84vw, 1.49vh);
       padding-left: min(0.78vw, 1.39vh);
@@ -472,28 +487,35 @@ const entries = [
       font-size: min(2.82vw, 5.01vh);
       line-height: 1.22;
     }
+  }
 
+  @media (hover: none), (prefers-contrast: more) {
     .landing-entries {
-      gap: min(1.24vw, 2.2vh);
+      --entry-opacity: .83;
     }
+  }
 
-    .landing-entry {
-      padding-top: min(0.42vw, 0.75vh);
-      padding-bottom: min(0.7vw, 1.24vh);
-    }
-
+  @media (forced-colors: active) {
     .entry-title {
-      font-size: min(1.02vw, 1.81vh);
+      color: LinkText;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .entry-diagonal {
+      transform: none;
     }
 
-    .entry-arrow {
-      width: min(1.68vw, 2.99vh);
-      height: min(1.68vw, 2.99vh);
+    .entry-tip {
+      stroke-dashoffset: 0;
     }
 
-    .entry-arrow svg {
-      width: min(0.9vw, 1.6vh);
-      height: min(0.9vw, 1.6vh);
+    .entry-diagonal,
+    .entry-arrow,
+    .entry-tip,
+    .entry-title {
+      transition: opacity 180ms ease-in-out;
     }
   }
 </style>

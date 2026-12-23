@@ -4,222 +4,234 @@ import { photographyItems } from "../data/photography";
 
 const photos = photographyItems.map((photo) => ({
   ...photo,
-  displayName: `${photo.name} - ${photo.location}`,
+  displayName: [photo.name, photo.location].filter(Boolean).join(" - "),
 }));
-const photosJson = JSON.stringify(photos);
+const groupSize = 12;
+const groups = Array.from({ length: Math.ceil(photos.length / groupSize) }, (_, i) =>
+  photos.slice(i * groupSize, (i + 1) * groupSize)
+);
 ---
 
-<BaseLayout title="摄影作品 | 个人作品集">
-  <main class="photo-experience" data-photo-page>
+<BaseLayout title="主线之外 | 个人作品集">
+  <main class="photo-experience" data-photo-page data-photos={JSON.stringify(photos)}>
     <div class="photo-control-row">
-      <h1 class="photo-current-name" data-photo-title></h1>
-      <button class="photo-mode-button" type="button" data-photo-list-button>List</button>
+      <h1 class="photo-current-name" data-photo-title>Photography List</h1>
+      <button class="photo-mode-button" type="button" data-photo-list-button>Play</button>
     </div>
 
-    <section class="photo-immersive-panel" data-photo-stage aria-live="polite">
+    <section class="photo-immersive-panel" data-photo-stage data-manages-image-loading aria-live="polite" aria-busy="false" hidden>
       <img class="photo-bg is-active" alt="" data-photo-layer="0" />
       <img class="photo-bg" alt="" aria-hidden="true" data-photo-layer="1" />
-      <div class="asset-loader photo-stage-loader" aria-hidden="true">
-        <div class="loader">
-          <div class="cube">
-            <div class="face"></div>
-            <div class="face"></div>
-            <div class="face"></div>
-            <div class="face"></div>
-            <div class="face"></div>
-            <div class="face"></div>
-          </div>
-        </div>
-      </div>
 
       <button class="photo-hit-area" type="button" data-photo-random-next aria-label="切换下一张摄影作品"></button>
     </section>
 
-    <section class="photo-list-panel" data-photo-list hidden>
-      <div class="photo-list-grid">
-        {photos.map((photo, index) => (
-          <button class="photo-list-item" type="button" data-photo-index={index} style={`--name-chars: ${Math.max(photo.displayName.length, 1)}`}>
-            <img src={photo.src} alt={photo.displayName} loading="lazy" />
-            <span>{String(index + 1).padStart(2, "0")}</span>
-            <strong>{photo.displayName}</strong>
-          </button>
-        ))}
-      </div>
+    <section class="photo-list-panel" data-photo-list>
+      {groups.map((group, groupIndex) => (
+        <div class="photo-list-grid" data-photo-group hidden={groupIndex !== 0}>
+          {group.map((photo, offset) => {
+            const index = groupIndex * groupSize + offset;
+            return (
+              <button class="photo-list-item" type="button" data-photo-index={index} style={`--name-chars: ${Math.max(photo.displayName.length, 1)}`}>
+                <img src={photo.preview} alt="" loading="lazy" decoding="async" style={`object-position: 50% ${photo.previewY ?? 50}%`} />
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <strong>{photo.displayName}</strong>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      {groups.length > 1 && (
+        <button class="photo-refresh" type="button" data-photo-refresh aria-label="换一组照片" title="换一组照片">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 4v6h-6M3 20v-6h6M20.6 9.5a9 9 0 0 0-15.8-3M3.4 14.5a9 9 0 0 0 15.8 3" />
+          </svg>
+        </button>
+      )}
     </section>
   </main>
-  <script id="photo-data" type="application/json" set:html={photosJson} is:inline></script>
 </BaseLayout>
 
-<script is:inline>
-  const dataNode = document.getElementById("photo-data");
-  const photos = JSON.parse(dataNode?.textContent || "[]");
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const stage = document.querySelector("[data-photo-stage]");
-  const imageLayers = Array.from(document.querySelectorAll("[data-photo-layer]"));
-  const title = document.querySelector("[data-photo-title]");
-  const listPanel = document.querySelector("[data-photo-list]");
-  const listButton = document.querySelector("[data-photo-list-button]");
-  const nextButton = document.querySelector("[data-photo-random-next]");
-  const listItems = document.querySelectorAll("[data-photo-index]");
-  const lastPhotoKey = "suisui-photography-last-index-v1";
-  let currentIndex = 0;
+<script>
+  import type { PhotographyItem } from "../data/types";
+
+  const gallery = document.querySelector<HTMLElement>("[data-photo-page]")!;
+  const photos: (PhotographyItem & { displayName: string })[] = JSON.parse(gallery.dataset.photos!);
+  const stage = gallery.querySelector<HTMLElement>("[data-photo-stage]")!;
+  const layers = gallery.querySelectorAll<HTMLImageElement>("[data-photo-layer]");
+  const title = gallery.querySelector<HTMLElement>("[data-photo-title]")!;
+  const listPanel = gallery.querySelector<HTMLElement>("[data-photo-list]")!;
+  const listButton = gallery.querySelector<HTMLButtonElement>("[data-photo-list-button]")!;
+  const nextButton = gallery.querySelector<HTMLButtonElement>("[data-photo-random-next]")!;
+  const groups = listPanel.querySelectorAll<HTMLElement>("[data-photo-group]");
+  const refresh = listPanel.querySelector<HTMLButtonElement>("[data-photo-refresh]");
+  let groupIndex = 0;
+  const lastPhotoKey = "suisui-photography-last-index-v2";
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let currentIndex = -1;
   let activeLayer = 0;
-  let timer = 0;
-  let isSwitching = false;
-  let remainingIndices = [];
+  let timer: number;
+  let transition: number;
+  let requestId = 0;
+  let remaining: number[] = [];
+  let pendingImage: HTMLImageElement | undefined;
 
-  const shuffle = (items) => {
-    const nextItems = [...items];
-    for (let i = nextItems.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [nextItems[i], nextItems[j]] = [nextItems[j], nextItems[i]];
+  // 每轮放完再洗牌。先看下一项以便预加载，真正显示后才从队列中移除。
+  function nextIndex() {
+    if (!remaining.length) {
+      remaining = photos.map((_, i) => i).filter(i => i !== currentIndex);
+      for (let i = remaining.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+      }
     }
-    return nextItems;
-  };
+    return remaining.at(-1) ?? currentIndex;
+  }
 
-  const refillRemaining = (excludeIndex = currentIndex) => {
-    remainingIndices = shuffle(photos.map((_, index) => index).filter((index) => index !== excludeIndex));
-  };
-
-  const markPhotoSeen = (index) => {
-    remainingIndices = remainingIndices.filter((item) => item !== index);
-  };
-
-  const rememberPhoto = (index) => {
-    try {
-      localStorage.setItem(lastPhotoKey, String(index));
-    } catch {}
-  };
-
-  const getInitialRandomIndex = () => {
-    if (photos.length <= 1) return 0;
-    let lastIndex = -1;
-    try {
-      const storedIndex = localStorage.getItem(lastPhotoKey);
-      if (storedIndex !== null) lastIndex = Number(storedIndex);
-    } catch {}
-    const candidates = photos
-      .map((_, index) => index)
-      .filter((index) => !Number.isInteger(lastIndex) || index !== lastIndex);
-    return candidates[Math.floor(Math.random() * candidates.length)];
-  };
-
-  const mountInitialPhoto = () => {
-    if (photos.length === 0 || imageLayers.length === 0 || !title) return;
-    currentIndex = getInitialRandomIndex();
-    const photo = photos[currentIndex];
-    const image = imageLayers[0];
-    title.textContent = photo.displayName;
-    image.alt = photo.displayName;
-    stage?.classList.add("is-loading");
-    image.addEventListener("load", () => stage?.classList.remove("is-loading"), { once: true });
-    image.addEventListener("error", () => stage?.classList.remove("is-loading"), { once: true });
-    image.src = photo.src;
-    rememberPhoto(currentIndex);
-  };
-
-  const schedule = () => {
-    window.clearInterval(timer);
-    timer = window.setInterval(() => showPhoto(getRandomIndex()), 5000);
-  };
-
-  const getRandomIndex = () => {
-    if (photos.length <= 1) return 0;
-    if (remainingIndices.length === 0) {
-      refillRemaining(currentIndex);
+  function schedule() {
+    clearTimeout(timer);
+    if (!listPanel.hidden || document.hidden || photos.length < 2 || stage.ariaBusy === "true") return;
+    const index = nextIndex();
+    if (!saveData && pendingImage?.src !== photos[index].standard) {
+      pendingImage = new Image();
+      pendingImage.fetchPriority = "low";
+      pendingImage.src = photos[index].standard;
     }
-    const nextIndex = remainingIndices.pop();
-    return nextIndex;
-  };
+    timer = window.setTimeout(() => showPhoto(index), 5000);
+  }
 
-  const showPhoto = (nextIndex) => {
-    if (isSwitching || imageLayers.length < 2 || !title || photos.length === 0) return;
-    const normalizedIndex = (nextIndex + photos.length) % photos.length;
-    if (normalizedIndex === currentIndex) return;
-    const nextPhoto = photos[normalizedIndex];
-    const currentImage = imageLayers[activeLayer];
-    const nextLayer = activeLayer === 0 ? 1 : 0;
-    const nextImage = imageLayers[nextLayer];
-    const loader = new Image();
+  async function loadImage(url: string) {
+    const image = pendingImage?.src === url ? pendingImage : new Image();
+    image.fetchPriority = "high";
+    if (!image.src) image.src = url;
+    // Removing src can leave decode() pending. Reject explicitly so the
+    // fallback and the loading animation can still finish on a stalled request.
+    let timeout: number | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timeout = window.setTimeout(() => {
+        reject(new Error("Photo load timed out"));
+        if (!image.complete) image.removeAttribute("src");
+      }, 12000);
+    });
+    try {
+      await Promise.race([image.decode(), deadline]);
+      return image;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 
-    isSwitching = true;
-    stage?.classList.add("is-loading");
-    stage?.setAttribute("data-transitioning", "true");
+  async function showPhoto(index: number, source: "auto" | "click" | "list" = "auto") {
+    if (!photos[index] || index === currentIndex) return schedule();
+    const id = ++requestId;
+    clearTimeout(timer);
+    const photo = photos[index];
+    const first = currentIndex === -1;
+    const usePreview = first || source === "list" || saveData;
+    const primary = usePreview ? photo.preview : photo.standard;
+    const fallback = usePreview ? photo.standard : photo.preview;
+    stage.ariaBusy = "true";
+    if (first) title.textContent = photo.displayName;
 
-    loader.onload = () => {
-      nextImage.classList.remove("is-active", "is-entering", "is-leaving");
-      currentImage.classList.remove("is-entering", "is-leaving");
-      nextImage.src = nextPhoto.src;
-      nextImage.alt = nextPhoto.displayName;
-      nextImage.removeAttribute("aria-hidden");
-      title.textContent = nextPhoto.displayName;
-      currentIndex = normalizedIndex;
-      rememberPhoto(currentIndex);
-      markPhotoSeen(normalizedIndex);
-      stage?.classList.remove("is-loading");
-      void nextImage.offsetWidth;
-      currentImage.classList.add("is-leaving");
-      nextImage.classList.add("is-entering");
-
-      window.setTimeout(() => {
-        currentImage.className = "photo-bg";
-        currentImage.alt = "";
-        currentImage.setAttribute("aria-hidden", "true");
-        nextImage.className = "photo-bg is-active";
-        nextImage.removeAttribute("aria-hidden");
-        activeLayer = nextLayer;
-        stage?.removeAttribute("data-transitioning");
-        isSwitching = false;
-        schedule();
-      }, reduceMotion ? 400 : 520);
-    };
-
-    loader.onerror = () => {
-      stage?.classList.remove("is-loading");
-      stage?.removeAttribute("data-transitioning");
-      isSwitching = false;
-    };
-
-    loader.src = nextPhoto.src;
-  };
-
-  const openList = () => {
-    window.clearInterval(timer);
-    if (!listPanel || !title || !listButton) return;
-    listPanel.hidden = false;
-    title.textContent = "Photography List";
-    listButton.textContent = "Back";
-    document.body.classList.add("photo-list-open");
-    listPanel.classList.add("is-opening");
-    window.setTimeout(() => listPanel.classList.remove("is-opening"), 360);
-  };
-
-  const closeList = (index = currentIndex) => {
-    document.body.classList.remove("photo-list-open");
-    if (!listPanel || !title || !listButton) return;
-    listPanel.hidden = true;
-    title.textContent = photos[index]?.displayName || photos[currentIndex]?.displayName || "";
-    listButton.textContent = "List";
-    showPhoto(index);
-    schedule();
-  };
-
-  nextButton?.addEventListener("click", () => showPhoto(getRandomIndex()));
-  listButton?.addEventListener("click", () => {
-    if (document.body.classList.contains("photo-list-open")) {
-      closeList();
+    const image = await loadImage(primary).catch(() => loadImage(fallback)).catch(() => null);
+    if (id !== requestId) return;
+    stage.ariaBusy = "false";
+    remaining = remaining.filter(i => i !== index);
+    if (!image) {
+      title.textContent = first ? "图片加载失败，点击重试" : "图片加载失败，点击继续";
+      schedule();
       return;
     }
-    openList();
-  });
-  listItems.forEach((item) => {
-    item.addEventListener("click", () => {
-      const index = Number(item.getAttribute("data-photo-index") || 0);
-      closeList(index);
-    });
-  });
 
-  mountInitialPhoto();
-  refillRemaining(currentIndex);
-  schedule();
+    clearTimeout(transition);
+    const previous = layers[activeLayer];
+    if (!first) activeLayer = 1 - activeLayer;
+    const current = layers[activeLayer];
+    current.src = image.src;
+    current.alt = photo.displayName;
+    current.removeAttribute("aria-hidden");
+    currentIndex = index;
+    title.textContent = photo.displayName;
+    try { localStorage.setItem(lastPhotoKey, String(index)); } catch {}
+
+    const finish = () => {
+      if (!first) previous.className = "photo-bg";
+      current.className = "photo-bg is-active";
+    };
+    if (!first) previous.setAttribute("aria-hidden", "true");
+    if (first || reduceMotion.matches) {
+      finish();
+    } else {
+      previous.className = "photo-bg is-leaving";
+      current.className = "photo-bg is-entering";
+      transition = window.setTimeout(finish, 500);
+    }
+
+    // 首帧和从列表点开的照片先用预览。大图就绪前保持画面，过期请求不再替换。
+    if (usePreview && !saveData && image.src === photo.preview) {
+      loadImage(photo.standard).then(detail => {
+        if (current.src === photo.preview) current.src = detail.src;
+      }).catch(() => { /* 保留可用的预览。 */ });
+    }
+    schedule();
+  }
+
+  function firstSlide() {
+    let last = -1;
+    try { last = Number(localStorage.getItem(lastPhotoKey) ?? -1); } catch {}
+    const first = nextIndex();
+    return first === last && photos.length > 1 ? remaining[0] : first;
+  }
+
+  function toggleList(open: boolean, index = currentIndex) {
+    listPanel.hidden = !open;
+    stage.hidden = open;
+    if (open) {
+      listButton.textContent = currentIndex < 0 ? "Play" : "Back";
+      clearTimeout(timer);
+      ++requestId;
+      stage.ariaBusy = "false";
+      title.textContent = "Photography List";
+      if (!reduceMotion.matches) {
+        listPanel.classList.add("is-opening");
+        setTimeout(() => listPanel.classList.remove("is-opening"), 360);
+      }
+    } else {
+      listButton.textContent = "List";
+      title.textContent = photos[currentIndex]?.displayName ?? "";
+      showPhoto(index < 0 ? firstSlide() : index, "list");
+    }
+  }
+
+  nextButton.addEventListener("click", () => {
+    if (stage.ariaBusy !== "true") showPhoto(nextIndex(), "click");
+  });
+  listButton.addEventListener("click", () => toggleList(listPanel.hidden));
+  listPanel.querySelectorAll<HTMLElement>("[data-photo-index]").forEach((item) => {
+    const index = Number(item.dataset.photoIndex);
+    const thumbnail = item.querySelector("img")!;
+    thumbnail.addEventListener("error", () => {
+      thumbnail.src = photos[index].standard;
+    }, { once: true });
+    item.addEventListener("click", () => toggleList(false, index));
+  });
+  refresh?.addEventListener("click", (event) => {
+    groups[groupIndex].hidden = true;
+    groupIndex = (groupIndex + 1) % groups.length;
+    const group = groups[groupIndex];
+    group.hidden = false;
+    listPanel.scrollTop = 0;
+    if (!reduceMotion.matches) {
+      refresh.querySelector("svg")?.animate({ transform: ["rotate(0)", "rotate(180deg)"] }, { duration: 460, easing: "ease-out" });
+      group.animate({ opacity: [0.35, 1], transform: ["translateY(8px)", "translateY(0)"] }, { duration: 350, easing: "ease-out" });
+    }
+    if (event.detail === 0) group.querySelector("button")?.focus({ preventScroll: true });
+  });
+  document.addEventListener("visibilitychange", schedule);
+
+  if (!photos.length) {
+    title.textContent = "暂无摄影作品";
+    listButton.hidden = nextButton.hidden = true;
+  }
 </script>
